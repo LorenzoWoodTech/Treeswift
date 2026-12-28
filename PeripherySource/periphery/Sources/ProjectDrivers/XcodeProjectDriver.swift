@@ -107,20 +107,25 @@
                 try xcodebuild.removeDerivedData(for: project, allSchemes: Array(schemes))
             }
 
+            // One build per destination, all into the same derived data, so its index store holds every platform.
+            let destinations: [String?] = configuration.buildDestinations.isEmpty ? [nil] : configuration.buildDestinations
             for scheme in schemes {
-                try Task.checkCancellation()
-                progressDelegate?.didStartBuilding(scheme: scheme)
+                for destination in destinations {
+                    try Task.checkCancellation()
+                    progressDelegate?.didStartBuilding(scheme: destination.map { "\(scheme) (\($0))" } ?? scheme)
 
-                if configuration.outputFormat.supportsAuxiliaryOutput {
-                    let asterisk = logger.colorize("*", .boldGreen)
-                    logger.info("\(asterisk) Building \(scheme)...")
+                    if configuration.outputFormat.supportsAuxiliaryOutput {
+                        let asterisk = logger.colorize("*", .boldGreen)
+                        logger.info("\(asterisk) Building \(scheme)\(destination.map { " for \($0)" } ?? "")...")
+                    }
+
+                    let destinationArguments = destination.map { ["-destination", $0] } ?? []
+                    try xcodebuild.build(project: project,
+                                         scheme: scheme,
+                                         allSchemes: Array(schemes),
+                                         additionalArguments: destinationArguments + configuration.buildArguments,
+                                         excludeTests: configuration.excludeTests)
                 }
-
-                try xcodebuild.build(project: project,
-                                     scheme: scheme,
-                                     allSchemes: Array(schemes),
-                                     additionalArguments: configuration.buildArguments,
-                                     excludeTests: configuration.excludeTests)
             }
         }
 

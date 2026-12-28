@@ -34,7 +34,8 @@ struct PeripheryConfiguration: Identifiable, Codable, Equatable, Sendable {
 
 	// MARK: - Build Settings
 
-	var destination: String?
+	/// Built one after another into one index store; empty means xcodebuild's default.
+	var destinations: [String]
 	var buildArguments: [String]
 	var xcodeListArguments: [String]
 	var skipBuild: Bool
@@ -96,7 +97,7 @@ struct PeripheryConfiguration: Identifiable, Codable, Equatable, Sendable {
 		indexExclude: [String] = ["**/*?.build/**/*", "**/SourcePackages/checkouts/**"],
 		reportExclude: [String] = [],
 		reportInclude: [String] = [],
-		destination: String? = nil,
+		destinations: [String] = [],
 		buildArguments: [String] = [],
 		xcodeListArguments: [String] = [],
 		skipBuild: Bool = false,
@@ -140,7 +141,7 @@ struct PeripheryConfiguration: Identifiable, Codable, Equatable, Sendable {
 		self.indexExclude = indexExclude
 		self.reportExclude = reportExclude
 		self.reportInclude = reportInclude
-		self.destination = destination
+		self.destinations = destinations
 		self.buildArguments = buildArguments
 		self.xcodeListArguments = xcodeListArguments
 		self.skipBuild = skipBuild
@@ -192,6 +193,11 @@ struct PeripheryConfiguration: Identifiable, Codable, Equatable, Sendable {
 
 	// MARK: - Migration Support
 
+	/// Read only: a configuration saved before several destinations could be picked has one.
+	private enum LegacyCodingKeys: String, CodingKey {
+		case destination
+	}
+
 	private enum CodingKeys: String, CodingKey {
 		case id
 		case name
@@ -204,7 +210,7 @@ struct PeripheryConfiguration: Identifiable, Codable, Equatable, Sendable {
 		case indexExclude
 		case reportExclude
 		case reportInclude
-		case destination
+		case destinations
 		case buildArguments
 		case xcodeListArguments
 		case skipBuild
@@ -255,7 +261,8 @@ struct PeripheryConfiguration: Identifiable, Codable, Equatable, Sendable {
 		indexExclude = try container.decode([String].self, forKey: .indexExclude)
 		reportExclude = try container.decode([String].self, forKey: .reportExclude)
 		reportInclude = try container.decode([String].self, forKey: .reportInclude)
-		destination = try container.decodeIfPresent(String.self, forKey: .destination)
+		destinations = try container.decodeIfPresent([String].self, forKey: .destinations)
+			?? decoder.container(keyedBy: LegacyCodingKeys.self).decodeIfPresent(String.self, forKey: .destination).map { [$0] } ?? []
 		buildArguments = try container.decode([String].self, forKey: .buildArguments)
 		xcodeListArguments = try container.decode([String].self, forKey: .xcodeListArguments)
 		skipBuild = try container.decode(Bool.self, forKey: .skipBuild)

@@ -38,6 +38,11 @@ public final class Configuration {
     @Setting(key: "build_arguments", defaultValue: [])
     public var buildArguments: [String]
 
+    /// Each scheme is built once per destination, all into one index store, so code only one
+    /// platform calls (an `#if os(iOS)` caller) is not reported unused. Empty: one build, xcodebuild's default.
+    @Setting(key: "build_destinations", defaultValue: [])
+    public var buildDestinations: [String]
+
     @Setting(key: "xcode_list_arguments", defaultValue: [])
     public var xcodeListArguments: [String]
 
@@ -244,7 +249,7 @@ public final class Configuration {
         $disableUnusedImportAnalysis, $superfluousIgnoreComments, $retainUnusedImportedModules,
         $externalEncodableProtocols, $externalCodableProtocols, $externalTestCaseClasses, $verbose, $quiet, $color,
         $disableUpdateCheck, $strict, $indexStorePath,
-        $skipBuild, $skipSchemesValidation, $cleanBuild, $buildArguments, $xcodeListArguments, $relativeResults,
+        $skipBuild, $skipSchemesValidation, $cleanBuild, $buildArguments, $buildDestinations, $xcodeListArguments, $relativeResults,
         $jsonPackageManifestPath, $retainCodableProperties, $retainEncodableProperties, $retainEquatableProperties,
         $retainHashableProperties, $baseline, $writeBaseline,
         $writeResults, $genericProjectConfig, $bazel, $bazelFilter, $bazelQuery, $bazelIndexStore, $bazelCheckVisibility,
