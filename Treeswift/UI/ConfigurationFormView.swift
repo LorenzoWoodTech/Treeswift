@@ -119,16 +119,15 @@ struct ConfigurationFormView: View {
 						ProgressView()
 							.controlSize(.small)
 					} else {
-						Picker("", selection: $configuration.destination) {
-							Text("Automatic").tag(nil as String?)
+						// Each checked platform is built into the same index store; none checked is xcodebuild's default.
+						VStack(alignment: .leading) {
 							ForEach(availableDestinations) { dest in
-								Text(dest.platform).tag(dest.destinationString as String?)
+								Toggle(dest.platform, isOn: destinationBinding(for: dest.destinationString))
 							}
 						}
-						.labelsHidden()
 					}
 				} label: {
-					Text("Destination:")
+					Text("Destinations:")
 				}
 			}
 
@@ -312,11 +311,23 @@ struct ConfigurationFormView: View {
 		availableDestinations = await XcodeDestinationReader.destinations(forProjectAt: projectPath, scheme: scheme)
 		isLoadingDestinations = false
 
-		// Clear saved destination if it's no longer available
-		if let current = configuration.destination,
-		   !availableDestinations.contains(where: { $0.destinationString == current }) {
-			configuration.destination = nil
+		// Drop saved destinations that are no longer available
+		configuration.destinations.removeAll { current in
+			!availableDestinations.contains { $0.destinationString == current }
 		}
+	}
+
+	/// Checked when the destination is built; checking keeps the list in the reader's order.
+	private func destinationBinding(for destination: String) -> Binding<Bool> {
+		Binding(
+			get: { configuration.destinations.contains(destination) },
+			set: { isOn in
+				let checked = configuration.destinations
+				configuration.destinations = availableDestinations.map(\.destinationString).filter {
+					$0 == destination ? isOn : checked.contains($0)
+				}
+			}
+		)
 	}
 
 	private func displayNameForPath(_ path: String) -> String {
@@ -356,7 +367,7 @@ struct ConfigurationFormView: View {
 				guard let resolved = ProjectURLResolver.resolve(from: url) else { return }
 				SchemeCache.shared.invalidateIfNeeded(path: configuration.project)
 				configuration.schemes = []
-				configuration.destination = nil
+				configuration.destinations = []
 				availableSchemes = []
 				availableDestinations = []
 				configuration.projectType = resolved.projectType
@@ -378,7 +389,7 @@ struct ConfigurationFormView: View {
 
 		SchemeCache.shared.invalidateIfNeeded(path: configuration.project)
 		configuration.schemes = []
-		configuration.destination = nil
+		configuration.destinations = []
 		availableSchemes = []
 		availableDestinations = []
 		configuration.projectType = resolved.projectType

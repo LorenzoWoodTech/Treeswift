@@ -206,10 +206,9 @@ extension PeripheryConfiguration {
 		if projectType == .swiftPackage, !effectiveBuildArguments.contains(where: { $0.hasSuffix("index-store") }) {
 			effectiveBuildArguments.append("--enable-index-store")
 		}
-		if projectType == .xcode, let destination {
-			config.buildArguments = ["-destination", destination] + effectiveBuildArguments
-		} else {
-			config.buildArguments = effectiveBuildArguments
+		config.buildArguments = effectiveBuildArguments
+		if projectType == .xcode {
+			config.buildDestinations = destinations
 		}
 		config.xcodeListArguments = xcodeListArguments
 		config.skipBuild = skipBuild
