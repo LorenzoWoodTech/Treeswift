@@ -244,6 +244,12 @@ struct ContentView: View {
 			recomputeSelectedFilesNode()
 			recomputeSelectedCategoriesNode()
 		}
+		// The selection is looked up in the project now showing, never left as the last one's.
+		.onChange(of: selectedConfigID.wrappedValue) {
+			recomputeSelectedPeripheryNode()
+			recomputeSelectedFilesNode()
+			recomputeSelectedCategoriesNode()
+		}
 		.onChange(of: peripheryTabSelectedID) { _, newID in
 			recomputeSelectedPeripheryNode()
 			updateInspectorState(forPeripherySelection: newID)

@@ -42,6 +42,24 @@ enum ProjectStatus: Equatable {
 		case let .findings(count): "\(count.formatted()) \(count == 1 ? "issue" : "issues")"
 		}
 	}
+
+	/// None where the row shows something else: a spinner, a count, or nothing.
+	var systemImage: String? {
+		switch self {
+		case .missing: "questionmark.folder"
+		case .failed: "exclamationmark.triangle.fill"
+		case .clean: "checkmark.circle.fill"
+		case .scanning, .notScanned, .findings: nil
+		}
+	}
+
+	var tint: Color {
+		switch self {
+		case .failed: .red
+		case .clean: .green
+		case .missing, .scanning, .notScanned, .findings: .secondary
+		}
+	}
 }
 
 struct ProjectStatusView: View {
@@ -49,30 +67,22 @@ struct ProjectStatusView: View {
 
 	var body: some View {
 		switch status {
-		case .missing:
-			icon("questionmark.folder", .secondary)
 		case .scanning:
 			ProgressView()
 				.controlSize(.small)
 				.accessibilityLabel(status.title)
-		case .failed:
-			icon("exclamationmark.triangle.fill", .red)
-		case .notScanned:
-			EmptyView()
-		case .clean:
-			icon("checkmark.circle.fill", .green)
 		case let .findings(count):
 			Text(count, format: .number)
 				.monospacedDigit()
-				.foregroundStyle(.secondary)
+				.foregroundStyle(status.tint)
 				.accessibilityLabel(status.title)
+		case .missing, .failed, .notScanned, .clean:
+			if let systemImage = status.systemImage {
+				Label(status.title, systemImage: systemImage)
+					.labelStyle(.iconOnly)
+					.foregroundStyle(status.tint)
+			}
 		}
-	}
-
-	private func icon(_ systemImage: String, _ style: some ShapeStyle) -> some View {
-		Label(status.title, systemImage: systemImage)
-			.labelStyle(.iconOnly)
-			.foregroundStyle(style)
 	}
 }
 

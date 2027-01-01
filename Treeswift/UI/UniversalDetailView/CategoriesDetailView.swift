@@ -122,15 +122,11 @@ private struct DeclarationDetailContent: View {
 							.foregroundStyle(.secondary)
 
 						if let source = declaration.locationInfo.source(in: projectRoot) {
-							Button(
-								"Open in Xcode",
-								systemImage: "arrow.right.circle.fill",
-								action: source.openInXcode
-							)
-							.labelStyle(.iconOnly)
-							.foregroundStyle(.secondary)
-							.buttonStyle(.plain)
-							.help("Open in Xcode")
+							OpenInXcodeButton(source: source)
+								.labelStyle(.iconOnly)
+								.foregroundStyle(.secondary)
+								.buttonStyle(.plain)
+								.help("Open in Xcode")
 						}
 					}
 				}

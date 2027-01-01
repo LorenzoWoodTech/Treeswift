@@ -97,11 +97,20 @@ struct OpenSelectionCommand: Commands {
 
 	var body: some Commands {
 		CommandGroup(after: .newItem) {
-			Button("Open in Xcode") {
-				selectedSource?.openInXcode()
-			}
-			.disabled(selectedSource == nil)
+			OpenInXcodeButton(source: selectedSource)
 		}
+	}
+}
+
+/// "Open in Xcode", wherever a file or symbol offers it.
+struct OpenInXcodeButton: View {
+	let source: SourcePlace?
+
+	var body: some View {
+		Button("Open in Xcode", systemImage: "arrow.right.circle.fill") {
+			source?.openInXcode()
+		}
+		.disabled(source == nil)
 	}
 }
 

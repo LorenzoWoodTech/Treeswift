@@ -218,7 +218,8 @@ struct PeripheryTreeView: View {
 				} message: {
 					Text(operationError?.message ?? "")
 				}
-				.onChange(of: searchNavState.navigationRequest) {
+				// Initially too: the request can be what first opens this tab.
+				.onChange(of: searchNavState.navigationRequest, initial: true) {
 					handleNavigationRequest(scrollProxy: scrollProxy)
 				}
 		} // ScrollViewReader
@@ -340,6 +341,9 @@ struct PeripheryTreeView: View {
 		      request.targetTab == .periphery else { return }
 
 		// Expand parent nodes to reveal the target
+		if expandedIDs.isEmpty {
+			expandToFileLevel(using: rootNodes)
+		}
 		for parentID in request.parentIDsToExpand {
 			expandedIDs.insert(parentID)
 		}
@@ -1602,7 +1606,7 @@ private struct TreeNodeView: View {
 						openFolderInFinder(path: folder.path)
 					}
 			)
-			.contextMenu {
+			.rowMenu {
 				Button(copyMenuLabel(.folder(folder))) {
 					let text = TreeCopyFormatter.formatForCopy(
 						node: .folder(folder),
@@ -1672,7 +1676,7 @@ private struct TreeNodeView: View {
 						openFileInEditor(path: file.path)
 					}
 			)
-			.contextMenu {
+			.rowMenu {
 				Button(copyMenuLabel(.file(file))) {
 					let text = TreeCopyFormatter.formatForCopy(
 						node: .file(file),

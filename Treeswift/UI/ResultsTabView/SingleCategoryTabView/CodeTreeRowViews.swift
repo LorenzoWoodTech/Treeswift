@@ -296,8 +296,6 @@ struct DeclarationRowView: View {
 					}
 				}
 
-				Divider()
-
 				OrganizeViewIntoFolderAction(
 					declaration: declaration,
 					projectRootPath: projectRootPath

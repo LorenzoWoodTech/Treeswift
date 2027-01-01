@@ -54,6 +54,8 @@ struct OrganizeViewIntoFolderAction: View {
 
 	var body: some View {
 		if canOrganize {
+			Divider()
+
 			Button("Organize '\(viewName)' into Folder…") {
 				showConfirmationDialog()
 			}
