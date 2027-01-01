@@ -21,29 +21,8 @@ final class CLIScanRunner {
 	func listConfigurations() {
 		for config in configManager.configurations {
 			// Skip configurations without a project path (incomplete/new configurations)
-			guard let projectPath = config.project else { continue }
-
-			// Use the same display name logic as the GUI
-			let displayName = projectNameForConfig(config, projectPath: projectPath)
-			print(displayName)
-		}
-	}
-
-	/**
-	 Derives the display name for a configuration from its project path.
-
-	 Matches the logic in SidebarView.projectNameForConfig().
-	 */
-	private func projectNameForConfig(_ config: PeripheryConfiguration, projectPath: String) -> String {
-		let url = URL(fileURLWithPath: projectPath)
-
-		switch config.projectType {
-		case .xcode:
-			// For Xcode projects, show project name without extension
-			return url.deletingPathExtension().lastPathComponent
-		case .swiftPackage:
-			// For SPM projects, show folder name (not "Package.swift")
-			return url.deletingLastPathComponent().lastPathComponent
+			guard config.project != nil else { continue }
+			print(config.displayName)
 		}
 	}
 

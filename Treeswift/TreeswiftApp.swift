@@ -101,6 +101,8 @@ struct TreeswiftApp: App {
 			// Use standard text editing commands, but customize Copy to handle both text and custom tree row data
 			TextEditingCommands()
 			FindCommand()
+			OpenSelectionCommand()
+			ProjectCommands()
 			CommandGroup(replacing: .pasteboard) {
 				Button("Cut") {
 					NSApp.sendAction(#selector(NSText.cut(_:)), to: nil, from: nil)

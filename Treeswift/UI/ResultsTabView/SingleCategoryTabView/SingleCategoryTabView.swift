@@ -160,7 +160,8 @@ struct SingleCategoryTabView: View {
 							handleTypeAheadCharacter(chars, scrollProxy: scrollProxy)
 						}
 					)
-					.onChange(of: searchNavState.navigationRequest) {
+					// Initially too: the request can be what first opens this tab.
+					.onChange(of: searchNavState.navigationRequest, initial: true) {
 						handleNavigationRequest(scrollProxy: scrollProxy)
 					}
 				} // ScrollViewReader
@@ -374,6 +375,9 @@ struct SingleCategoryTabView: View {
 		      request.targetTab == tab else { return }
 
 		// Expand parent nodes to reveal the target
+		if expandedIDs.isEmpty {
+			expandAllNodes()
+		}
 		for parentID in request.parentIDsToExpand {
 			expandedIDs.insert(parentID)
 		}
@@ -434,10 +438,7 @@ struct SingleCategoryTabView: View {
 					Color.clear.frame(width: 20, height: 1)
 				}
 
-				CategoriesRowContent(
-					node: node,
-					projectRootPath: projectRootPath
-				)
+				CategoriesRowContent(node: node)
 			}
 			.padding(.vertical, 3)
 			.padding(.leading, CGFloat(indentLevel) * 20)
@@ -449,12 +450,17 @@ struct SingleCategoryTabView: View {
 				selectedID = node.id
 			}
 			.simultaneousGesture(TapGesture(count: 2).onEnded {
-				if hasChildren {
+				if case let .declaration(declaration) = node {
+					declaration.locationInfo.source(in: projectRootPath)?.openInXcode()
+				} else if hasChildren {
 					withAnimation(.easeInOut(duration: 0.15)) {
 						expandedIDs.toggleExpansion(id: node.id)
 					}
 				}
 			})
+			.rowMenu {
+				CategoriesRowMenu(node: node, projectRootPath: projectRootPath)
+			}
 			.id(node.id)
 
 			// Children (when expanded)

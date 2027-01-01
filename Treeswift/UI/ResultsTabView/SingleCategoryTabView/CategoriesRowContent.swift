@@ -12,7 +12,6 @@ import SwiftUI
 // Renders only the label; OutlineGroup handles disclosure/indentation.
 /* folderprivate */ struct CategoriesRowContent: View {
 	let node: CategoriesNode
-	var projectRootPath: String?
 
 	var body: some View {
 		switch node {
@@ -20,10 +19,42 @@ import SwiftUI
 			SectionLabel(section: section)
 
 		case let .declaration(decl):
-			DeclarationLabel(declaration: decl, projectRootPath: projectRootPath)
+			DeclarationLabel(declaration: decl)
 
 		case let .syntheticRoot(root):
 			SyntheticRootLabel(root: root)
+		}
+	}
+}
+
+// A row's commands, for the whole row.
+/* folderprivate */ struct CategoriesRowMenu: View {
+	let node: CategoriesNode
+	var projectRootPath: String?
+
+	var body: some View {
+		Button("Copy") {
+			TreeCopyFormatter.copyToClipboard(
+				TreeCopyFormatter.formatForCopy(node: node, includeDescendants: true, indentLevel: 0)
+			)
+		}
+		.keyboardShortcut("c", modifiers: .command)
+
+		if case let .declaration(declaration) = node {
+			if let source = declaration.locationInfo.source(in: projectRootPath) {
+				Divider()
+
+				OpenInXcodeButton(source: source)
+
+				Button("Reveal in Finder") {
+					NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: source.path)])
+				}
+			}
+
+			OrganizeViewIntoFolderAction(
+				declaration: declaration,
+				projectRootPath: projectRootPath
+			)
 		}
 	}
 }
@@ -37,17 +68,6 @@ private struct SectionLabel: View {
 			.font(.system(.title3, design: .default))
 			.bold()
 			.foregroundStyle(.primary)
-			.contextMenu {
-				Button("Copy") {
-					let text = TreeCopyFormatter.formatForCopy(
-						node: .section(section),
-						includeDescendants: true,
-						indentLevel: 0
-					)
-					TreeCopyFormatter.copyToClipboard(text)
-				}
-				.keyboardShortcut("c", modifiers: .command)
-			}
 	}
 }
 
@@ -61,24 +81,12 @@ private struct SyntheticRootLabel: View {
 			Text(root.title)
 				.font(.system(.body, design: .monospaced))
 		}
-		.contextMenu {
-			Button("Copy") {
-				let text = TreeCopyFormatter.formatForCopy(
-					node: .syntheticRoot(root),
-					includeDescendants: true,
-					indentLevel: 0
-				)
-				TreeCopyFormatter.copyToClipboard(text)
-			}
-			.keyboardShortcut("c", modifiers: .command)
-		}
 	}
 }
 
 // Declaration label (icons + name + optional metadata)
 private struct DeclarationLabel: View {
 	let declaration: DeclarationNode
-	var projectRootPath: String?
 	@Environment(\.showCodeSize) var showCodeSize
 	@Environment(\.showFileInfo) var showFileInfo
 	@Environment(\.showFileName) var showFileName
@@ -158,43 +166,6 @@ private struct DeclarationLabel: View {
 					}
 				}
 			}
-		}
-		.simultaneousGesture(
-			TapGesture(count: 2)
-				.onEnded {
-					if let relativePath = declaration.locationInfo.relativePath,
-					   let projectRoot = projectRootPath {
-						let fullPath = (projectRoot as NSString).appendingPathComponent(relativePath)
-						openFileInEditor(path: fullPath, line: declaration.locationInfo.line)
-					}
-				}
-		)
-		.contextMenu {
-			Button("Copy") {
-				let text = TreeCopyFormatter.formatForCopy(
-					node: .declaration(declaration),
-					includeDescendants: true,
-					indentLevel: 0
-				)
-				TreeCopyFormatter.copyToClipboard(text)
-			}
-			.keyboardShortcut("c", modifiers: .command)
-
-			if let relativePath = declaration.locationInfo.relativePath,
-			   let projectRoot = projectRootPath {
-				let fullPath = (projectRoot as NSString).appendingPathComponent(relativePath)
-				let fileURL = URL(fileURLWithPath: fullPath)
-				Button("Reveal in Finder") {
-					NSWorkspace.shared.activateFileViewerSelecting([fileURL])
-				}
-			}
-
-			Divider()
-
-			OrganizeViewIntoFolderAction(
-				declaration: declaration,
-				projectRootPath: projectRootPath
-			)
 		}
 	}
 }

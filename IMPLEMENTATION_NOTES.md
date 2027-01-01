@@ -109,6 +109,11 @@ TreeswiftApp
                   → populates treeNodes, categoryNodes, fileTreeNodes, scanResults
 ```
 
+### What Other Apps Can Use
+
+- `TypeReport` (Core/Analysis) is written at the end of every scan to `~/Library/Application Support/Treeswift/Reports/<configuration id>.json`: each type with its issues and the types that use it. It stays until the next scan or until the project is removed, unlike the scan cache, which an edit to the sources drops. Markpad's App Studio reads it, so a change to its shape needs a new `format`.
+- `SymbolLink` (Core/Utilities) is `treeswift://show?path=…&name=…`. `ContentView.show` selects the project, the tab and the symbol, and keeps a link that arrives while the caches load.
+
 ### Automation Server
 
 The automation server is an embedded HTTP server using Apple's Network.framework (`NWListener`/`NWConnection`). It runs on a background `DispatchQueue`. All access to `@MainActor` state goes through `await MainActor.run {}`.

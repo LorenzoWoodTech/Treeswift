@@ -198,6 +198,12 @@ struct LocationInfo: Hashable, Sendable {
 	let endLine: Int?
 	let warningText: String?
 
+	/// The symbol's place on disk, or nil for one outside the project's folder.
+	func source(in projectRoot: String?) -> SourcePlace? {
+		guard let relativePath, let projectRoot else { return nil }
+		return SourcePlace(path: (projectRoot as NSString).appendingPathComponent(relativePath), line: line)
+	}
+
 	var displayText: String {
 		var parts: [String] = []
 

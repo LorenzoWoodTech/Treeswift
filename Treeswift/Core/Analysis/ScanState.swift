@@ -145,6 +145,7 @@ final class ScanState {
 						// Phase 1 complete - tabs can appear now
 						scanResults = results
 						sourceGraph = graph
+						writeTypeReport(results, graph: graph, projectPath: projectPath)
 
 						// Log formatted periphery output to console if enabled
 						if logToConsole, !results.isEmpty {
@@ -354,6 +355,19 @@ final class ScanState {
 			scanStatus = "Scan complete"
 			scanTask = nil
 			saveCache()
+		}
+	}
+
+	/// What the scan found about each type, for other apps on this Mac (TypeReport).
+	private func writeTypeReport(_ results: [ScanResult], graph: SourceGraph, projectPath: String?) {
+		guard let projectPath else { return }
+		let id = configurationID
+		Task.detached(priority: .utility) {
+			do {
+				try TypeReport(project: projectPath, graph: graph, scanResults: results).write(for: id)
+			} catch {
+				"* ⚠ Type report not written: \(error.localizedDescription)".logToConsole()
+			}
 		}
 	}
 

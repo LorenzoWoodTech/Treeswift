@@ -5,11 +5,11 @@
 //  Detail view for selected items in Categories tab
 //
 
-import AppKit
 import SwiftUI
 
 struct CategoriesDetailView: View {
 	let node: CategoriesNode
+	let projectRoot: String?
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 16) {
@@ -17,7 +17,7 @@ struct CategoriesDetailView: View {
 			case let .section(section):
 				SectionDetailContent(section: section)
 			case let .declaration(declaration):
-				DeclarationDetailContent(declaration: declaration)
+				DeclarationDetailContent(declaration: declaration, projectRoot: projectRoot)
 			case let .syntheticRoot(root):
 				RootDetailContent(root: root)
 			}
@@ -47,6 +47,7 @@ private struct SectionDetailContent: View {
 
 private struct DeclarationDetailContent: View {
 	let declaration: DeclarationNode
+	let projectRoot: String?
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 16) {
@@ -120,13 +121,13 @@ private struct DeclarationDetailContent: View {
 							.font(.system(.caption, design: .monospaced))
 							.foregroundStyle(.secondary)
 
-						Button("Open in Xcode", systemImage: "arrow.right.circle.fill") {
-							openDeclarationInEditor(declaration)
+						if let source = declaration.locationInfo.source(in: projectRoot) {
+							OpenInXcodeButton(source: source)
+								.labelStyle(.iconOnly)
+								.foregroundStyle(.secondary)
+								.buttonStyle(.plain)
+								.help("Open in Xcode")
 						}
-						.labelStyle(.iconOnly)
-						.foregroundStyle(.secondary)
-						.buttonStyle(.plain)
-						.help("Open in Xcode")
 					}
 				}
 				.textSelection(.enabled)
@@ -200,16 +201,6 @@ private struct DeclarationDetailContent: View {
 	func extractFileName(from relativePath: String?) -> String? {
 		guard let path = relativePath else { return nil }
 		return (path as NSString).lastPathComponent
-	}
-
-	func openDeclarationInEditor(_ declaration: DeclarationNode) {
-		guard declaration.locationInfo.fileName != nil else { return }
-		// The DeclarationNode only stores the file name, not the full path.
-		// Opening by file name alone would require searching for the file.
-		// For now, just open Xcode and let the user navigate.
-		if let xcodeURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.dt.Xcode") {
-			NSWorkspace.shared.open(xcodeURL)
-		}
 	}
 }
 

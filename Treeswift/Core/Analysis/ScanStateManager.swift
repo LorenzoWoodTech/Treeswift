@@ -167,5 +167,6 @@ final class ScanStateManager {
 	func removeState(for configurationID: UUID) {
 		states[configurationID]?.stopScan()
 		states.removeValue(forKey: configurationID)
+		TypeReport.delete(for: configurationID)
 	}
 }

@@ -36,6 +36,8 @@ Treeswift uses a three-column layout:
 - List of saved project configurations (Xcode projects and Swift Packages)
 - Drag-and-drop support for adding new projects
 - Add (+) and Delete (−) buttons for configuration management
+- Each row shows how its project stands: scanning, its number of issues, no issues, a failed scan, or a missing project file
+- Right-click a row to scan it, open it in Xcode, reveal it in the Finder, copy its path, or remove it; the Project menu has the same commands for the selected project
 
 ### Main Panel
 **Configuration Section:**
@@ -53,6 +55,8 @@ Shows context-aware information based on the selected tab:
 - **Unused Code Tab**: File/folder information, Xcode integration buttons, analysis warnings, buttons to fix or hide warnings
 - **Other Tabs**: Declaration details, type information, conformances, relationships, size indicators, and referencers
 
+Double-click a symbol, or choose Open in Xcode from its menu, the File menu, or the details panel, to open it in Xcode at its line.
+
 ## Installation
 
 ### Building from Source
@@ -62,6 +66,18 @@ Clone the repository and build using Xcode.
 ```bash
 git clone https://github.com/danwood/treeswift.git
 ```
+
+To install it in /Applications on this Mac, and on any other Mac you reach over ssh:
+
+```bash
+scripts/install.sh
+scripts/install.sh studio
+```
+
+### Other apps on this Mac
+
+- Each scan writes what it found about every type to `~/Library/Application Support/Treeswift/Reports/<configuration id>.json` (format `treeswift-types/1`: each type's issues, and what uses it).
+- `treeswift://show?path=<absolute path>&name=<symbol>` selects a symbol in the project that holds the file; leave out `name` for the file.
 
 
 ## Usage

@@ -46,7 +46,7 @@ struct UniversalDetailView: View {
 
 					case .tree, .viewExtensions, .shared:
 						if let node = categoriesNode {
-							CategoriesDetailView(node: node)
+							CategoriesDetailView(node: node, projectRoot: projectRootPath(from: projectPath))
 						} else {
 							ContentUnavailableView(
 								"No Selection",

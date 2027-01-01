@@ -33,6 +33,8 @@ struct ContentView: View {
 	@State private var selectedCategoriesNode: CategoriesNode?
 	@State private var searchNavState = SearchNavigationState()
 	@State private var searchResults: [SearchMatchEngine.SearchResult] = []
+	/// A link that arrived while the last scans were still loading.
+	@State private var pendingLink: SymbolLink?
 	@AppStorage("showOnlyViews") private var showOnlyViews: Bool = false
 
 	// Binding(get:set:) is intentional here — @AppStorage cannot store UUID? natively.
@@ -115,6 +117,14 @@ struct ContentView: View {
 				}
 			}
 			.animation(.easeInOut(duration: 0.2), value: automationActivity.activeCommand)
+			// The window already open takes a link; without this each one opens another.
+			.handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+			.onOpenURL(perform: show)
+			.onChange(of: scanStateManager.isRestoringCaches) { _, isRestoring in
+				if !isRestoring, let link = pendingLink { show(link) }
+			}
+			.focusedSceneValue(\.selectedSource, selectedSource)
+			.focusedSceneValue(\.projectActions, selectedProjectActions)
 	}
 
 	@ViewBuilder
@@ -126,7 +136,8 @@ struct ContentView: View {
 			SidebarView(
 				configManager: configManager,
 				scanStateManager: scanStateManager,
-				selectedConfigID: selectedConfigID
+				selectedConfigID: selectedConfigID,
+				onStartScan: startScan
 			)
 			.navigationSplitViewColumnWidth(
 				min: LayoutConstants.sidebarMinWidth,
@@ -149,6 +160,7 @@ struct ContentView: View {
 					onUpdate: { updatedConfig in
 						configManager.updateConfiguration(at: index, with: updatedConfig)
 					},
+					onStartScan: { startScan(configManager.configurations[index]) },
 					filterState: filterBinding,
 					layoutSettings: $layoutSettings,
 					peripheryTabSelectedID: $peripheryTabSelectedID,
@@ -232,6 +244,12 @@ struct ContentView: View {
 			recomputeSelectedFilesNode()
 			recomputeSelectedCategoriesNode()
 		}
+		// The selection is looked up in the project now showing, never left as the last one's.
+		.onChange(of: selectedConfigID.wrappedValue) {
+			recomputeSelectedPeripheryNode()
+			recomputeSelectedFilesNode()
+			recomputeSelectedCategoriesNode()
+		}
 		.onChange(of: peripheryTabSelectedID) { _, newID in
 			recomputeSelectedPeripheryNode()
 			updateInspectorState(forPeripherySelection: newID)
@@ -255,6 +273,68 @@ struct ContentView: View {
 		.focusedSceneValue(\.activateSearch) { [searchNavState] in
 			searchNavState.isSearchPresented = true
 		}
+	}
+
+	// MARK: - Commands
+
+	/// Scans a project, from the toolbar, its sidebar row or the Project menu.
+	private func startScan(_ configuration: PeripheryConfiguration) {
+		if configuration.id == selectedConfigID.wrappedValue {
+			peripheryTabSelectedID = nil
+			filesTabSelectedID = nil
+			treeTabSelectedID = nil
+			viewExtensionsTabSelectedID = nil
+			sharedTabSelectedID = nil
+			orphansTabSelectedID = nil
+			previewOrphansTabSelectedID = nil
+			bodyGetterTabSelectedID = nil
+			unattachedTabSelectedID = nil
+		}
+		scanStateManager.getState(for: configuration.id).startScan(configuration: configuration)
+	}
+
+	private func show(_ url: URL) {
+		guard let link = SymbolLink(url) else { return }
+		show(link)
+	}
+
+	/// Selects what the link names, in the project that holds it. A project with no scan to show it in is selected.
+	private func show(_ link: SymbolLink) {
+		let projects = configManager.configurations.filter(link.isIn)
+		guard let found = projects.lazy.compactMap({ project in
+			link.result(in: scanStateManager.getState(for: project.id)).map { (project, $0) }
+		}).first else {
+			pendingLink = scanStateManager.isRestoringCaches ? link : nil
+			if let project = projects.first { selectedConfigID.wrappedValue = project.id }
+			return
+		}
+		pendingLink = nil
+		selectedConfigID.wrappedValue = found.0.id
+		navigateToResult(found.1)
+	}
+
+	/// Where the selected file or symbol is, for File > Open in Xcode.
+	private var selectedSource: SourcePlace? {
+		switch selectedTab {
+		case .periphery:
+			guard case let .file(file) = selectedPeripheryNode else { return nil }
+			return SourcePlace(path: file.path)
+		case .tree, .viewExtensions, .shared:
+			guard case let .declaration(declaration) = selectedCategoriesNode else { return nil }
+			return declaration.locationInfo.source(in: projectRootPath(from: currentScanState?.projectPath))
+		}
+	}
+
+	private var selectedProjectActions: ProjectActions? {
+		guard let config = configManager.configurations.first(where: { $0.id == selectedConfigID.wrappedValue })
+		else { return nil }
+		return ProjectActions(
+			configuration: config,
+			configManager: configManager,
+			scanStateManager: scanStateManager,
+			selectedConfigID: selectedConfigID,
+			startScan: startScan
+		)
 	}
 
 	// MARK: - Toolbar Search
@@ -384,18 +464,8 @@ struct ContentView: View {
 		// Find configuration matching the display name
 		var foundConfig: PeripheryConfiguration?
 		for config in configManager.configurations {
-			guard let projectPath = config.project else { continue }
-
-			// Use same display name logic as --list
-			let url = URL(fileURLWithPath: projectPath)
-			let displayName: String = switch config.projectType {
-			case .xcode:
-				url.deletingPathExtension().lastPathComponent
-			case .swiftPackage:
-				url.deletingLastPathComponent().lastPathComponent
-			}
-
-			if displayName == configName {
+			// The same name --list prints
+			if config.project != nil, config.displayName == configName {
 				foundConfig = config
 				break
 			}
