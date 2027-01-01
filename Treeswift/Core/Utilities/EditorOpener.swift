@@ -8,6 +8,16 @@
 import AppKit
 import Foundation
 
+/// A file, and the line in it a symbol is declared on
+struct SourcePlace: Equatable {
+	let path: String
+	var line: Int?
+
+	func openInXcode() {
+		openFileInEditor(path: path, line: line)
+	}
+}
+
 /// Opens a file in Xcode (xed) at an optional line number, with fallback to system default
 func openFileInEditor(path: String, line: Int? = nil) {
 	let xedPath = "/usr/bin/xed"

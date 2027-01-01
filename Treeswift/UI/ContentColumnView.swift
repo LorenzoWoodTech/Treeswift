@@ -13,6 +13,7 @@ struct ContentColumnView: View {
 	@Binding var configuration: PeripheryConfiguration
 	var scanState: ScanState
 	let onUpdate: (PeripheryConfiguration) -> Void
+	let onStartScan: () -> Void
 	@Binding var filterState: FilterState
 	@Binding var layoutSettings: TreeLayoutSettings
 	@Binding var peripheryTabSelectedID: String?
@@ -128,26 +129,14 @@ struct ContentColumnView: View {
 				Button(
 					scanState.isScanning ? "Stop" : "Build & Scan",
 					systemImage: scanState.isScanning ? "stop.fill" : "play.fill",
-					action: scanState.isScanning ? scanState.stopScan : {
-						peripheryTabSelectedID = nil
-						filesTabSelectedID = nil
-						treeTabSelectedID = nil
-						viewExtensionsTabSelectedID = nil
-						sharedTabSelectedID = nil
-						orphansTabSelectedID = nil
-						previewOrphansTabSelectedID = nil
-						bodyGetterTabSelectedID = nil
-						unattachedTabSelectedID = nil
-						scanState.startScan(configuration: configuration)
-					}
+					action: scanState.isScanning ? scanState.stopScan : onStartScan
 				)
 				.labelStyle(.titleAndIcon)
 				.buttonStyle(.borderless)
 				.frame(maxWidth: .infinity)
 				.keyboardShortcut(.defaultAction)
 				.focused($focusedField, equals: .buildScanButton)
-				.disabled(!scanState.isScanning && configuration
-					.projectType == .xcode && (isLoadingSchemes || configuration.schemes.isEmpty))
+				.disabled(!scanState.isScanning && (isLoadingSchemes || !configuration.canScan))
 				.widthPreserving {
 					Button("Build & Scan", systemImage: "play.fill", action: {})
 						.labelStyle(.titleAndIcon)
@@ -178,6 +167,7 @@ struct ContentColumnView: View {
 		configuration: $config,
 		scanState: scanState,
 		onUpdate: { _ in },
+		onStartScan: { scanState.startScan(configuration: config) },
 		filterState: $filterState,
 		layoutSettings: $layoutSettings,
 		peripheryTabSelectedID: $peripheryID,

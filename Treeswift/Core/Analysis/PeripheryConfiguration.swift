@@ -177,6 +177,26 @@ struct PeripheryConfiguration: Identifiable, Codable, Equatable, Sendable {
 
 	// MARK: - Computed Properties
 
+	/// The project's own name: the .xcodeproj without its extension, or a package's folder.
+	var displayName: String {
+		guard let project else { return name }
+		let url = URL(fileURLWithPath: project)
+		return switch projectType {
+		case .xcode: url.deletingPathExtension().lastPathComponent
+		case .swiftPackage: url.deletingLastPathComponent().lastPathComponent
+		}
+	}
+
+	var isProjectMissing: Bool {
+		guard let project else { return false }
+		return !FileManager.default.fileExists(atPath: project)
+	}
+
+	/// An Xcode project needs a scheme to build; a package doesn't.
+	var canScan: Bool {
+		project != nil && (projectType == .swiftPackage || !schemes.isEmpty)
+	}
+
 	/// Returns the directory path for the project
 	/// For Xcode projects, returns the project path itself
 	/// For Swift Package projects, returns the directory containing Package.swift

@@ -449,7 +449,9 @@ struct SingleCategoryTabView: View {
 				selectedID = node.id
 			}
 			.simultaneousGesture(TapGesture(count: 2).onEnded {
-				if hasChildren {
+				if case let .declaration(declaration) = node {
+					declaration.locationInfo.source(in: projectRootPath)?.openInXcode()
+				} else if hasChildren {
 					withAnimation(.easeInOut(duration: 0.15)) {
 						expandedIDs.toggleExpansion(id: node.id)
 					}

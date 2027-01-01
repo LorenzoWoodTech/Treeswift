@@ -159,16 +159,6 @@ private struct DeclarationLabel: View {
 				}
 			}
 		}
-		.simultaneousGesture(
-			TapGesture(count: 2)
-				.onEnded {
-					if let relativePath = declaration.locationInfo.relativePath,
-					   let projectRoot = projectRootPath {
-						let fullPath = (projectRoot as NSString).appendingPathComponent(relativePath)
-						openFileInEditor(path: fullPath, line: declaration.locationInfo.line)
-					}
-				}
-		)
 		.contextMenu {
 			Button("Copy") {
 				let text = TreeCopyFormatter.formatForCopy(
@@ -180,12 +170,13 @@ private struct DeclarationLabel: View {
 			}
 			.keyboardShortcut("c", modifiers: .command)
 
-			if let relativePath = declaration.locationInfo.relativePath,
-			   let projectRoot = projectRootPath {
-				let fullPath = (projectRoot as NSString).appendingPathComponent(relativePath)
-				let fileURL = URL(fileURLWithPath: fullPath)
+			if let source = declaration.locationInfo.source(in: projectRootPath) {
+				Divider()
+
+				Button("Open in Xcode", action: source.openInXcode)
+
 				Button("Reveal in Finder") {
-					NSWorkspace.shared.activateFileViewerSelecting([fileURL])
+					NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: source.path)])
 				}
 			}
 

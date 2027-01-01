@@ -13,6 +13,7 @@ struct SidebarView: View {
 	var configManager: ConfigurationManager
 	var scanStateManager: ScanStateManager
 	@Binding var selectedConfigID: UUID?
+	let onStartScan: (PeripheryConfiguration) -> Void
 	@State private var isSidebarDropTargeted = false
 
 	var body: some View {
@@ -20,18 +21,18 @@ struct SidebarView: View {
 			List(selection: $selectedConfigID) {
 				ForEach(configManager.configurations) { config in
 					NavigationLink(value: config.id) {
-						let missing = isProjectMissing(config)
+						let status = ProjectStatus(config, scanState: scanStateManager.getState(for: config.id))
 						HStack(spacing: 8) {
 							ConfigurationIconView(config: config)
-							Text(projectNameForConfig(config))
-								.foregroundStyle(missing ? .secondary : .primary)
+							Text(config.displayName)
+								.foregroundStyle(status == .missing ? .secondary : .primary)
 							Spacer()
-							if missing {
-								Image(systemName: "exclamationmark.triangle")
-									.foregroundStyle(.secondary)
-							}
+							ProjectStatusView(status: status)
 						}
-						.help(tooltipForConfig(config) ?? "")
+						.help(tooltip(for: config, status: status))
+					}
+					.contextMenu {
+						ProjectMenuItems(actions: actions(for: config))
 					}
 				}
 				.onMove(perform: moveConfigurations)
@@ -58,7 +59,7 @@ struct SidebarView: View {
 				.buttonStyle(.borderless)
 				.padding(.leading, 8)
 
-				Button(action: deleteSelectedConfiguration) {
+				Button(action: removeSelectedConfiguration) {
 					Image(systemName: "minus")
 						.frame(width: 20, height: 20)
 						.contentShape(.rect)
@@ -85,24 +86,9 @@ struct SidebarView: View {
 		selectedConfigID = newConfig.id
 	}
 
-	private func deleteSelectedConfiguration() {
-		guard let selectedID = selectedConfigID,
-		      let index = configManager.configurations.firstIndex(where: { $0.id == selectedID }) else {
-			return
-		}
-
-		configManager.deleteConfiguration(at: index, scanStateManager: scanStateManager)
-
-		// Select a new configuration after deletion
-		if !configManager.configurations.isEmpty {
-			if index < configManager.configurations.count {
-				selectedConfigID = configManager.configurations[index].id
-			} else {
-				selectedConfigID = configManager.configurations.last?.id
-			}
-		} else {
-			selectedConfigID = nil
-		}
+	private func removeSelectedConfiguration() {
+		guard let config = configManager.configurations.first(where: { $0.id == selectedConfigID }) else { return }
+		actions(for: config).remove()
 	}
 
 	private func moveConfigurations(from source: IndexSet, to destination: Int) {
@@ -148,35 +134,20 @@ struct SidebarView: View {
 
 	// MARK: - Helpers
 
-	private func isProjectMissing(_ config: PeripheryConfiguration) -> Bool {
-		guard let projectPath = config.project else { return false }
-		return !FileManager.default.fileExists(atPath: projectPath)
+	private func actions(for config: PeripheryConfiguration) -> ProjectActions {
+		ProjectActions(
+			configuration: config,
+			configManager: configManager,
+			scanStateManager: scanStateManager,
+			selectedConfigID: $selectedConfigID,
+			startScan: onStartScan
+		)
 	}
 
-	private func projectNameForConfig(_ config: PeripheryConfiguration) -> String {
-		guard let projectPath = config.project else {
-			return config.name
-		}
-
-		let url = URL(fileURLWithPath: projectPath)
-
-		switch config.projectType {
-		case .xcode:
-			// For Xcode projects, show project name without extension
-			return url.deletingPathExtension().lastPathComponent
-		case .swiftPackage:
-			// For SPM projects, show folder name (not "Package.swift")
-			return url.deletingLastPathComponent().lastPathComponent
-		}
-	}
-
-	private func tooltipForConfig(_ config: PeripheryConfiguration) -> String? {
-		guard let projectPath = config.project else {
-			return nil
-		}
-
-		// Use NSString method to abbreviate home directory with ~
-		return (projectPath as NSString).abbreviatingWithTildeInPath
+	/// Where the project is, then how it stands.
+	private func tooltip(for config: PeripheryConfiguration, status: ProjectStatus) -> String {
+		guard let projectPath = config.project else { return status.title }
+		return "\((projectPath as NSString).abbreviatingWithTildeInPath)\n\(status.title)"
 	}
 }
 
@@ -186,7 +157,8 @@ struct SidebarView: View {
 		SidebarView(
 			configManager: ConfigurationManager(),
 			scanStateManager: ScanStateManager(),
-			selectedConfigID: $selectedID
+			selectedConfigID: $selectedID,
+			onStartScan: { _ in }
 		)
 	} detail: {
 		Text("Detail")
